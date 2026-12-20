@@ -1,3 +1,13 @@
+чтобы создать дело в postman
+{
+  "title": "Проверка Docker",
+  "caseNumber": "2026-156",
+  "description": "Тестирование микросервисной системы",
+  "securityLevel": 2,
+  "assignedToId": 1,
+  "status": "IN_PROGRESS"
+}
+
 На компьютере университета
 1. Убедись, что установлен Git.
 2. Открой CMD.
