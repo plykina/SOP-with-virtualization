@@ -1,0 +1,113 @@
+name: sop-project
+services:
+  case-api:
+    build: { context: ., args: { MODULE: case-api } }
+    ports: ["8080:8080"]
+    environment:
+      AUDIT_SERVICE_URL: http://case-audit-service:8081
+      NOTIFICATION_SERVICE_URL: http://case-notification-service:8084
+      ACCESS_SERVICE_URL: http://case-grpc-access-client:8082
+      ENRICHMENT_SERVICE_URL: http://case-grpc-enrichment-client:8085
+      OTEL_SERVICE_NAME: case-api
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_TRACES_EXPORTER: otlp
+      OTEL_METRICS_EXPORTER: otlp
+      OTEL_LOGS_EXPORTER: none
+      OTEL_RESOURCE_ATTRIBUTES: deployment.environment=docker,service.namespace=sop
+      JAVA_TOOL_OPTIONS: "-javaagent:/otel/opentelemetry-javaagent.jar -Xms64m -Xmx256m"
+      LOGGING_PATTERN_CONSOLE: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [trace_id=%X{trace_id:-},span_id=%X{span_id:-}] %logger{36} - %msg%n"
+    depends_on: [case-audit-service, case-notification-service, case-grpc-access-client]
+    healthcheck: { test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/actuator/health || exit 1"], interval: 10s, timeout: 5s, retries: 12, start_period: 45s }
+    restart: unless-stopped
+  case-audit-service:
+    build: { context: ., args: { MODULE: case-audit-service } }
+    ports: ["8081:8081"]
+    environment: { OTEL_SERVICE_NAME: case-audit-service, OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318, OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf, OTEL_TRACES_EXPORTER: otlp, OTEL_METRICS_EXPORTER: otlp, OTEL_LOGS_EXPORTER: none , JAVA_TOOL_OPTIONS: "-javaagent:/otel/opentelemetry-javaagent.jar -Xms64m -Xmx256m", LOGGING_PATTERN_CONSOLE: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [trace_id=%X{trace_id:-},span_id=%X{span_id:-}] %logger{36} - %msg%n" }
+    healthcheck: { test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8081/actuator/health || exit 1"], interval: 10s, timeout: 5s, retries: 12, start_period: 35s }
+    restart: unless-stopped
+  case-grpc-access-client:
+    build: { context: ., args: { MODULE: case-grpc-access-client } }
+    environment: { GRPC_ACCESS_HOST: case-grpc-analytics-server, GRPC_ACCESS_PORT: "9090", AUDIT_SERVICE_URL: http://case-audit-service:8081, NOTIFICATION_SERVICE_URL: http://case-notification-service:8084, OTEL_SERVICE_NAME: case-grpc-access-client, OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318, OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf, OTEL_TRACES_EXPORTER: otlp, OTEL_METRICS_EXPORTER: otlp, OTEL_LOGS_EXPORTER: none , JAVA_TOOL_OPTIONS: "-javaagent:/otel/opentelemetry-javaagent.jar -Xms64m -Xmx256m", LOGGING_PATTERN_CONSOLE: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [trace_id=%X{trace_id:-},span_id=%X{span_id:-}] %logger{36} - %msg%n" }
+    depends_on: [case-grpc-analytics-server, case-audit-service, case-notification-service]
+    expose: ["8082"]
+    healthcheck: { test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8082/actuator/health || exit 1"], interval: 10s, timeout: 5s, retries: 12, start_period: 35s }
+    restart: unless-stopped
+  case-grpc-analytics-server:
+    build: { context: ., args: { MODULE: case-grpc-analytics-server } }
+    environment: { OTEL_SERVICE_NAME: case-grpc-analytics-server, OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318, OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf, OTEL_TRACES_EXPORTER: otlp, OTEL_METRICS_EXPORTER: otlp, OTEL_LOGS_EXPORTER: none , JAVA_TOOL_OPTIONS: "-javaagent:/otel/opentelemetry-javaagent.jar -Xms64m -Xmx256m", LOGGING_PATTERN_CONSOLE: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [trace_id=%X{trace_id:-},span_id=%X{span_id:-}] %logger{36} - %msg%n" }
+    expose: ["8083", "9090"]
+    healthcheck: { test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8083/actuator/health || exit 1"], interval: 10s, timeout: 5s, retries: 12, start_period: 35s }
+    restart: unless-stopped
+  case-grpc-enrichment-client:
+    build: { context: ., args: { MODULE: case-grpc-enrichment-client } }
+    environment: { GRPC_ANALYTICS_HOST: case-grpc-analytics-server, GRPC_ANALYTICS_PORT: "9090", CASE_API_URL: http://case-api:8080, AUDIT_SERVICE_URL: http://case-audit-service:8081, NOTIFICATION_SERVICE_URL: http://case-notification-service:8084, OTEL_SERVICE_NAME: case-grpc-enrichment-client, OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318, OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf, OTEL_TRACES_EXPORTER: otlp, OTEL_METRICS_EXPORTER: otlp, OTEL_LOGS_EXPORTER: none , JAVA_TOOL_OPTIONS: "-javaagent:/otel/opentelemetry-javaagent.jar -Xms64m -Xmx256m", LOGGING_PATTERN_CONSOLE: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [trace_id=%X{trace_id:-},span_id=%X{span_id:-}] %logger{36} - %msg%n" }
+    depends_on: [case-grpc-analytics-server, case-api, case-audit-service, case-notification-service]
+    expose: ["8085"]
+    healthcheck: { test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8085/actuator/health || exit 1"], interval: 10s, timeout: 5s, retries: 12, start_period: 35s }
+    restart: unless-stopped
+  case-notification-service:
+    build: { context: ., args: { MODULE: case-notification-service } }
+    ports: ["8084:8084"]
+    environment: { OTEL_SERVICE_NAME: case-notification-service, OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318, OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf, OTEL_TRACES_EXPORTER: otlp, OTEL_METRICS_EXPORTER: otlp, OTEL_LOGS_EXPORTER: none , JAVA_TOOL_OPTIONS: "-javaagent:/otel/opentelemetry-javaagent.jar -Xms64m -Xmx256m", LOGGING_PATTERN_CONSOLE: "%d{yyyy-MM-dd HH:mm:ss.SSS} %-5level [%thread] [trace_id=%X{trace_id:-},span_id=%X{span_id:-}] %logger{36} - %msg%n" }
+    healthcheck: { test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8084/actuator/health || exit 1"], interval: 10s, timeout: 5s, retries: 12, start_period: 35s }
+    restart: unless-stopped
+
+  prometheus:
+    build: ./prometheus
+    ports: ["9090:9090"]
+    volumes: [prometheus-data:/prometheus]
+    depends_on: [case-api, case-audit-service, case-grpc-access-client, case-grpc-analytics-server, case-grpc-enrichment-client, case-notification-service, otel-collector]
+    restart: unless-stopped
+  grafana:
+    build: ./grafana
+    ports: ["3000:3000"]
+    environment: { GF_SECURITY_ADMIN_USER: admin, GF_SECURITY_ADMIN_PASSWORD: admin }
+    volumes: [grafana-data:/var/lib/grafana]
+    depends_on: [prometheus, loki, tempo]
+    restart: unless-stopped
+  loki:
+    build: ./loki
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes: [loki-data:/loki]
+    ports: ["3100:3100"]
+    restart: unless-stopped
+  alloy:
+    build: ./alloy
+    command: ["run", "/etc/alloy/config.alloy", "--server.http.listen-addr=0.0.0.0:12345"]
+    volumes: ["/var/run/docker.sock:/var/run/docker.sock:ro"]
+    depends_on: [loki]
+    restart: unless-stopped
+  tempo:
+    build: ./tempo
+    command: ["-config.file=/etc/tempo/tempo.yaml"]
+    ports: ["3200:3200"]
+    volumes: [tempo-data:/var/tempo]
+    restart: unless-stopped
+  otel-collector:
+    build: ./otel
+    command: ["--config=/etc/otelcol-contrib/config.yaml"]
+    ports: ["4317:4317", "4318:4318"]
+    depends_on: [tempo]
+    restart: unless-stopped
+
+  jenkins:
+    build: ./jenkins
+    ports: ["8088:8080", "50000:50000"]
+    environment:
+      JENKINS_ADMIN_ID: admin
+      JENKINS_ADMIN_PASSWORD: admin123
+      JAVA_OPTS: -Xms128m -Xmx512m -Djenkins.install.runSetupWizard=false
+    group_add: ["0"]
+    volumes:
+      - jenkins-data:/var/jenkins_home
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ./:/workspace
+    restart: unless-stopped
+
+volumes:
+  prometheus-data:
+  grafana-data:
+  loki-data:
+  tempo-data:
+  jenkins-data:

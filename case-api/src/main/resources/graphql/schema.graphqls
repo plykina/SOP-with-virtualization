@@ -1,0 +1,129 @@
+scalar Date
+
+type User {
+    id: ID!
+    firstName: String!
+    lastName: String!
+    fullName: String!
+    email: String
+    position: PositionEnum!
+    birthDate: Date
+    accessibleCasesCount: Int!
+
+    dela(page: Int = 0, size: Int = 20): CaseConnection!
+}
+
+type Case {
+    id: ID!
+    title: String!
+    caseNumber: String!
+    description: String
+    securityLevel: Int
+    status: StatusDelaEnum!
+    createdAt: Date
+    
+    assignedTo: User!
+}
+
+enum StatusDelaEnum {
+    IN_PROGRESS
+    CLOSED
+    ARCHIVED
+}
+
+enum PositionEnum {
+    CITIZEN
+    JOURNALIST
+    INVESTIGATOR
+    CASE_OFFICER
+    POLICE_CHIEF
+}
+
+type CaseConnection {
+    content: [Case!]!
+    pageInfo: PageInfo!
+    totalElements: Int!
+}
+
+type UserConnection {
+    content: [User!]!
+    pageInfo: PageInfo!
+    totalElements: Int!
+}
+
+type PageInfo {
+    pageNumber: Int!
+    pageSize: Int!
+    totalPages: Int!
+    last: Boolean!
+}
+
+input CreateCaseInput {
+    title: String!
+    caseNumber: String!
+    description: String!
+    securityLevel: Int!
+    assignedToId: ID!
+    status: StatusDelaEnum
+    createdAt: Date
+}
+
+input UpdateCaseInput {
+    title: String!
+    caseNumber: String!
+    description: String!
+    securityLevel: Int!
+    status: StatusDelaEnum
+}
+
+input CreateUserInput {
+    firstName: String!
+    lastName: String!
+    email: String
+    position: PositionEnum
+    birthDate: Date
+}
+
+input UpdateUserInput {
+    firstName: String!
+    lastName: String!
+    email: String
+    position: PositionEnum
+    birthDate: Date
+}
+
+input CaseFilter {
+    assignedToId: ID
+    caseNumber: String
+    createdAt: Date
+    titleSearch: String
+}
+
+input UserFilter {
+    position: PositionEnum
+    nameSearch: String
+}
+
+type Query {
+    delo(id: ID!): Case
+
+    dela(filter: CaseFilter, page: Int = 0, size: Int = 20): CaseConnection!
+
+    user(id: ID!): User
+
+    users(filter: UserFilter, page: Int = 0, size: Int = 20): UserConnection!
+}
+
+type Mutation {
+    createCase(input: CreateCaseInput!): Case!
+
+    updateCase(id: ID!, input: UpdateCaseInput!): Case!
+
+    deleteCase(id: ID!): Boolean!
+
+    createUser(input: CreateUserInput!): User!
+
+    updateUser(id: ID!, input: UpdateUserInput!): User!
+
+    deleteUser(id: ID!): Boolean!
+}

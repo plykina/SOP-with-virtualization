@@ -1,0 +1,23 @@
+global:
+  scrape_interval: 5s
+scrape_configs:
+  - job_name: case-api
+    metrics_path: /actuator/prometheus
+    static_configs: [{ targets: ["case-api:8080"] }]
+  - job_name: case-audit-service
+    metrics_path: /actuator/prometheus
+    static_configs: [{ targets: ["case-audit-service:8081"] }]
+  - job_name: case-grpc-access-client
+    metrics_path: /actuator/prometheus
+    static_configs: [{ targets: ["case-grpc-access-client:8082"] }]
+  - job_name: case-grpc-analytics-server
+    metrics_path: /actuator/prometheus
+    static_configs: [{ targets: ["case-grpc-analytics-server:8083"] }]
+  - job_name: case-grpc-enrichment-client
+    metrics_path: /actuator/prometheus
+    static_configs: [{ targets: ["case-grpc-enrichment-client:8085"] }]
+  - job_name: case-notification-service
+    metrics_path: /actuator/prometheus
+    static_configs: [{ targets: ["case-notification-service:8084"] }]
+  - job_name: otel-collector
+    static_configs: [{ targets: ["otel-collector:9464"] }]

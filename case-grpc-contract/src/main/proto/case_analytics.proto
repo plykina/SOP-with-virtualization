@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+option java_package = "org.example";
+option java_multiple_files = true;
+
+package caseanalytics;
+
+service CaseAnalytics {
+  rpc AnalyzeCase (AnalyzeCaseRequest) returns (CaseAnalysisResponse);
+}
+
+message AnalyzeCaseRequest {
+  int64 case_id = 1;
+  string title = 2;
+  string description = 3;
+  string status = 4;
+  int32 priority = 5;
+  string deadline = 6;
+  int64 investigator_id = 7;
+}
+
+message CaseAnalysisResponse {
+  int64 case_id = 1;
+  int32 estimated_workload_minutes = 2; // оценочная трудоёмкость
+  string difficulty_level = 3;          // HARD/MEDIUM/EASY
+  double readiness_score = 4;           // степень готовности дела (вместо priority_score)
+}
